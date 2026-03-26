@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mobile Checklist</title>
+
+<style>
+body {
+    font-family: 'Arial', sans-serif;
+    margin: 0;
+    background: #f2f2f2;
+    transition: 0.3s;
+}
+
+.dark {
+    background: #121212;
+    color: #fff;
+}
+
+.container {
+    max-width: 420px;
+    margin: 20px auto;
+    background: linear-gradient(145deg, #ffffff, #e6e6e6);
+    padding: 20px;
+    border-radius: 20px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+}
+
+.dark .container {
+    background: linear-gradient(145deg, #1e1e1e, #2c2c2c);
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.streak {
+    text-align: center;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.progress {
+    height: 12px;
+    background: #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 15px;
+}
+
+.progress-bar {
+    height: 100%;
+    background: #4caf50;
+    width: 0%;
+    transition: width 0.3s ease;
+}
+
+.task {
+    display: flex;
+    align-items: center;
+    background: #fff;
+    padding: 12px 15px;
+    margin-bottom: 10px;
+    border-radius: 15px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+    transition: 0.3s;
+}
+
+.dark .task {
+    background: #2a2a2a;
+}
+
+.task input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    margin-right: 12px;
+}
+
+.task span {
+    flex: 1;
+    font-size: 16px;
+}
+
+.done {
+    text-decoration: line-through;
+    color: gray;
+}
+
+input[type="text"] {
+    width: 68%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    border: 1px solid #ccc;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    margin: 5px 0;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    transition: 0.3s;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+.add-btn { background: #4caf50; color: #fff; }
+.dark-btn { background: #607d8b; color: #fff; }
+.reset-btn { background: #f44336; color: #fff; }
+
+@media (max-width: 500px){
+    .container { margin: 15px; padding: 15px; }
+    input[type="text"] { width: 65%; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>✅Daily Checklist</h1>
+    <div class="streak">🔥 Streak: <span id="streak">0</span> days</div>
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <div id="taskList"></div>
+    <input type="text" id="newTask" placeholder="Add a new task">
+    <button class="add-btn" onclick="addTask()">➕ Add Task</button>
+    <button class="dark-btn" onclick="toggleDark()">🌙 Dark Mode</button>
+    <button class="reset-btn" onclick="resetTasks()">RESET</button>
+</div>
+
+<script>
+const defaultTasks = [
+    "Wake up 6:00",
+    "Exercise",
+    "Breakfast",
+    "Self love",
+    "1hr screen",
+    "Drink 3L water",
+    "Reading",
+    "Protein",
+    "GYM",
+    "No sugar",
+    "3k steps",
+    "8hrs sleep"
+];
+
+function getToday() {
+    return new Date().toDateString();
+}
+
+function loadTasks() {
+    const today = getToday();
+    const savedDate = localStorage.getItem("date");
+
+    if (savedDate !== today) {
+        updateStreak();
+        localStorage.clear();
+        localStorage.setItem("date", today);
+        localStorage.setItem("tasks", JSON.stringify(defaultTasks));
+    }
+
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || defaultTasks;
+
+    const container = document.getElementById("taskList");
+    container.innerHTML = "";
+
+    tasks.forEach((task, i) => {
+        const done = localStorage.getItem("task_" + i) === "true";
+        container.innerHTML += `
+            <div class="task">
+                <input type="checkbox" ${done ? "checked" : ""}
+                    onchange="toggleStatus(${i}, this.checked)">
+                <span class="${done ? 'done' : ''}">${task}</span>
+            </div>
+        `;
+    });
+
+    updateProgress();
+    showStreak();
+}
+
+function toggleStatus(i, val) {
+    localStorage.setItem("task_" + i, val);
+    loadTasks();
+}
+
+function addTask() {
+    const input = document.getElementById("newTask");
+    if (input.value.trim() === "") return;
+
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || defaultTasks;
+    tasks.push(input.value.trim());
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+
+    input.value = "";
+    loadTasks();
+}
+
+function updateProgress() {
+    const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    let done = 0;
+    tasks.forEach((_, i) => {
+        if (localStorage.getItem("task_" + i) === "true") done++;
+    });
+    const percent = tasks.length ? (done / tasks.length) * 100 : 0;
+    document.getElementById("progressBar").style.width = percent + "%";
+}
+
+function updateStreak() {
+    let streak = parseInt(localStorage.getItem("streak")) || 0;
+    const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    let allDone = true;
+    tasks.forEach((_, i) => {
+        if (localStorage.getItem("task_" + i) !== "true") allDone = false;
+    });
+    if (allDone && tasks.length > 0) streak++; else streak = 0;
+    localStorage.setItem("streak", streak);
+}
+
+function showStreak() {
+    document.getElementById("streak").innerText = localStorage.getItem("streak") || 0;
+}
+
+function resetTasks() {
+    localStorage.clear();
+    localStorage.setItem("tasks", JSON.stringify(defaultTasks));
+    localStorage.setItem("streak", 0);
+    loadTasks();
+}
+
+function toggleDark() {
+    document.body.classList.toggle("dark");
+}
+
+window.onload = loadTasks;
+</script>
+
+</body>
+</html>
